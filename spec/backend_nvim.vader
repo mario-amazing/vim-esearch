@@ -8,3 +8,28 @@ Execute(stderr lines are split by newlines across chunks and the last one is flu
   sleep 100m
   AssertEqual ['err1', 'err2', 'err3'], request.errors
   AssertEqual 2, request.status
+
+Execute(jobs of finished and aborted requests are not retained):
+  if !has('nvim') | finish | endif
+  fu! NvimBackendJobs() abort
+    let sid = getscriptinfo({'name': 'autoload/esearch/backend/nvim.vim'})[0].sid
+    return getscriptinfo({'sid': sid})[0].variables.jobs
+  endfu
+
+  let finished = esearch#backend#nvim#init(getcwd(), 'rg', 'echo out')
+  call esearch#backend#nvim#exec(finished)
+  Assert has_key(NvimBackendJobs(), finished.job_id)
+  call jobwait([finished.job_id], 3000)
+  sleep 100m
+  AssertEqual ['out'], finished.data
+  Assert finished.finished
+
+  let b:esearch = {'request': esearch#backend#nvim#init(getcwd(), 'rg', 'echo out; sleep 10')}
+  call esearch#backend#nvim#exec(b:esearch.request)
+  sleep 100m
+  call esearch#backend#nvim#abort(bufnr(''))
+  call jobwait([b:esearch.request.job_id], 3000)
+  sleep 100m
+  Assert b:esearch.request.finished
+
+  AssertEqual {}, NvimBackendJobs()

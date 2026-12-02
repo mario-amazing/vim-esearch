@@ -64,6 +64,7 @@ endfu
 
 " TODO encoding
 fu! s:stdout(job_id, data, event) dict abort
+  if !has_key(s:jobs, a:job_id) | return | endif
   let request = s:jobs[a:job_id].request
 
   if !empty(request.intermediate)
@@ -83,6 +84,7 @@ endfu
 " Same chunking as in s:stdout: the first item continues the last line of the
 " previous chunk, the last item is an incomplete line.
 fu! s:stderr(job_id, data, event) dict abort
+  if !has_key(s:jobs, a:job_id) | return | endif
   let request = s:jobs[a:job_id].request
   if !has_key(request, 'errors') | let request.errors = [] | endif
 
@@ -97,7 +99,7 @@ fu! s:stderr(job_id, data, event) dict abort
 endfu
 
 fu! s:exit(job_id, status, event) abort
-  let job = s:jobs[a:job_id]
+  let job = remove(s:jobs, a:job_id)
   let job.request.finished = 1
   let job.request.status = a:status
   " flush the last stderr line without a trailing newline
